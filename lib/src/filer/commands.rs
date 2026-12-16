@@ -132,6 +132,12 @@ pub static COMMANDS: &[Command] = &[
         |f, _| f.upload(),
     ),
     when(
+        "ABANDON",
+        "Give up the unfinished uploads to this directory",
+        |f| !f.unfinished.is_empty(),
+        |f, _| f.abandon_uploads(),
+    ),
+    when(
         "DOWNLOAD",
         "Save the selected files on your computer",
         |f| f.config.outside.browser && some_selected(f),

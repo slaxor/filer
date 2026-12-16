@@ -378,3 +378,33 @@ fn help_lists_the_mouse_keys_and_commands() {
         assert!(text.contains(want), "{want}");
     }
 }
+
+#[test]
+fn uploads_here_show_their_progress() {
+    const GIB: u64 = 1024 * 1024 * 1024;
+    let root = tree("uploading");
+    let cases = [
+        (
+            root.join("big.iso"),
+            Action::Redraw,
+            Some("Uploading big.iso: 4.0 of 16.0 GiB (25 %)"),
+        ),
+        (root.join("Music/big.iso"), Action::None, None),
+    ];
+    for (path, want, hint) in cases {
+        let mut f = filer(&root);
+        assert_eq!(
+            f.uploading(&path, 4 * GIB, 16 * GIB),
+            want,
+            "{}",
+            path.display()
+        );
+        assert_eq!(f.hint().starts_with("Uploading"), hint.is_some());
+        if let Some(hint) = hint {
+            assert_eq!(f.hint(), hint);
+            f.files_arrived(&root);
+            assert_eq!(f.hint(), "3 objects", "done");
+        }
+    }
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}

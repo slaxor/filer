@@ -13,6 +13,7 @@
 	"Home"		HOME
 #ifdef Web
 	"Upload..."		UPLOAD
+	"Abandon uploads"		ABANDON
 #endif
 	"Refresh"		REFRESH
 

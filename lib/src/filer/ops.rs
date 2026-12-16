@@ -21,6 +21,7 @@ impl Filer {
                 self.message = Some(format!("{}: {e}", self.dir.display()));
             }
         }
+        self.unfinished = store::unfinished_uploads(&self.dir);
         self.selected = self
             .items
             .iter()
@@ -212,6 +213,24 @@ impl Filer {
         });
     }
 
+    /// Gives up the unfinished uploads to this directory.
+    pub(super) fn abandon_uploads(&mut self) -> Action {
+        let names: Vec<String> = self.unfinished.iter().map(|u| u.name.clone()).collect();
+        let problems: Vec<String> = names
+            .iter()
+            .filter_map(|n| {
+                store::abandon_upload(self.dir.join(n))
+                    .err()
+                    .map(|e| format!("{n}: {e}"))
+            })
+            .collect();
+        self.refresh();
+        match problems.first() {
+            Some(first) => self.say(first.clone()),
+            None => self.say(format!("Abandoned {} uploads", names.len())),
+        }
+    }
+
     /// Asks for files from the computer to come into this directory.
     pub(super) fn upload(&mut self) -> Action {
         match (self.config.outside.upload)(&self.dir) {
@@ -235,5 +254,42 @@ impl Filer {
             }
         }
         Action::Redraw
+    }
+}
+
+/// `done` of `total` bytes, for the status line: "3.2 of 16.0 GiB (20 %)".
+pub(super) fn progress(done: u64, total: u64) -> String {
+    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
+    let exponent = (0..UNITS.len())
+        .rev()
+        .find(|&e| total >= 1024_u64.pow(e as u32))
+        .unwrap_or(0);
+    let unit = 1024_u64.pow(exponent as u32) as f64;
+    let percent = (done * 100).checked_div(total).unwrap_or(100);
+    format!(
+        "{:.1} of {:.1} {} ({percent} %)",
+        done as f64 / unit,
+        total as f64 / unit,
+        UNITS[exponent]
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::progress;
+
+    #[test]
+    fn progress_reads_in_the_files_unit() {
+        const GIB: u64 = 1024 * 1024 * 1024;
+        let cases = [
+            (0, 16 * GIB, "0.0 of 16.0 GiB (0 %)"),
+            (16 * GIB / 5, 16 * GIB, "3.2 of 16.0 GiB (19 %)"),
+            (16 * GIB / 4, 16 * GIB, "4.0 of 16.0 GiB (25 %)"),
+            (512, 2048, "0.5 of 2.0 KiB (25 %)"),
+            (0, 0, "0.0 of 0.0 B (100 %)"),
+        ];
+        for (done, total, want) in cases {
+            assert_eq!(progress(done, total), want, "{done} of {total}");
+        }
     }
 }

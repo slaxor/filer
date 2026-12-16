@@ -70,6 +70,10 @@ pub struct Filer {
     shift: bool,
     message: Option<String>,
     focused: bool,
+    /// Uploads to this directory begun and not finished.
+    unfinished: Vec<wimp::store::Unfinished>,
+    /// The upload under way to this directory: name, bytes there, size.
+    uploading: Option<(String, u64, u64)>,
 }
 
 impl Filer {
@@ -94,6 +98,8 @@ impl Filer {
             shift: false,
             message: None,
             focused: true,
+            unfinished: Vec::new(),
+            uploading: None,
         };
         filer.refresh();
         filer
@@ -597,11 +603,21 @@ impl Filer {
     /// does.
     fn hint(&self) -> String {
         let chosen = self.selected.iter().filter(|s| **s).count();
-        match self.drag {
-            Some(drag) if drag.shift => format!("Moving {chosen}: let go on a directory"),
-            Some(_) => format!("Copying {chosen}: let go on a directory, Shift moves"),
-            None if chosen > 0 => format!("{} objects, {chosen} selected", self.items.len()),
-            None => format!("{} objects", self.items.len()),
+        match (self.drag, &self.uploading, self.unfinished.first()) {
+            (Some(drag), _, _) if drag.shift => format!("Moving {chosen}: let go on a directory"),
+            (Some(_), _, _) => format!("Copying {chosen}: let go on a directory, Shift moves"),
+            (None, Some((name, done, total)), _) => {
+                format!("Uploading {name}: {}", ops::progress(*done, *total))
+            }
+            (None, None, Some(u)) => format!(
+                "{}: {} there; Upload... it again to continue",
+                u.name,
+                ops::progress(u.uploaded, u.size)
+            ),
+            (None, None, None) if chosen > 0 => {
+                format!("{} objects, {chosen} selected", self.items.len())
+            }
+            (None, None, None) => format!("{} objects", self.items.len()),
         }
     }
 }
@@ -654,7 +670,19 @@ impl wimp::app::View for Filer {
         if dir != self.dir {
             return Action::None;
         }
+        self.uploading = None;
         self.refresh();
+        Action::Redraw
+    }
+
+    fn uploading(&mut self, path: &Path, done: u64, total: u64) -> Action {
+        let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+            return Action::None;
+        };
+        if dir != self.dir {
+            return Action::None;
+        }
+        self.uploading = Some((name.to_string_lossy().into_owned(), done, total));
         Action::Redraw
     }
 
