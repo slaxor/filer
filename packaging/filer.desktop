@@ -4,6 +4,7 @@ Name=filer
 GenericName=File manager
 Comment=A file manager the RISC OS way
 Exec=filer %F
+Icon=filer
 Terminal=false
 Categories=System;FileManager;
 MimeType=inode/directory;

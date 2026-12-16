@@ -63,6 +63,7 @@
         '';
         postInstall = ''
           install -Dm644 packaging/filer.desktop -t "$out/share/applications"
+          install -Dm644 packaging/icon.svg "$out/share/icons/hicolor/scalable/apps/filer.svg"
         '';
       };
       devShells.x86_64-linux = {
