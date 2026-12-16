@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=filer
+GenericName=File manager
+Comment=A file manager the RISC OS way
+Exec=filer %F
+Terminal=false
+Categories=System;FileManager;
+MimeType=inode/directory;

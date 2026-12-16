@@ -1,0 +1,11 @@
+| Which application opens a file, the first matching line wins:
+| &xxx a RISC OS filetype (name,xxx), .ext an extension, * anything.
+| Natively the application is a command, run with the file;
+| on a desktop page an application of the page.
+| Override with ~/.config/filer/runs
+
+&aff	drawplus
+.ly	stich
+&fff	zap
+.txt	zap
+.md	zap

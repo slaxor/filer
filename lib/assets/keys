@@ -1,0 +1,16 @@
+| filer default key bindings, Zap Keys file syntax:
+| [s][c]Key  COMMAND[:COMMAND...]   s = Shift, c = Ctrl
+| Override with ~/.config/filer/keys
+
+cA	SELECTALL
+cZ	CLEARSELECTION
+Return	RUN
+Backspace	OPENPARENT
+F2	RENAME
+cC	COPY
+Delete	DELETE
+cN	NEWDIR
+F5	REFRESH
+cF2	CLOSEWINDOW
+PageUp	SCROLL "PageUp"
+PageDown	SCROLL "PageDown"

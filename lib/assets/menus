@@ -1,0 +1,36 @@
+| filer default menus, in the syntax of Zap's Menus source files.
+| Only commands filer implements appear here; a test keeps it that way.
+| Override with ~/.config/filer/menus
+
+.Filer.Window "Filer"
+	"Display"		> .Display
+	"File"		> .File
+	"Select all"		SELECTALL
+	"Clear selection"		CLEARSELECTION
+	-
+	"New directory..."		NEWDIR
+	"Open parent"		OPENPARENT
+	"Home"		HOME
+#ifdef Web
+	"Upload..."		UPLOAD
+#endif
+	"Refresh"		REFRESH
+
+.Display "Display"
+	"Large icons"		DISPLAY "large"
+	"Small icons"		DISPLAY "small"
+	-
+	"Sort by name"		SORT "name"
+	"Sort by type"		SORT "type"
+	-
+	"Show hidden"		HIDDEN
+
+.File "File"
+	"Open"		RUN
+	"Copy..."		COPY
+	"Rename..."		RENAME
+	"Delete"		DELETE
+#ifdef Web
+	-
+	"Download"		DOWNLOAD
+#endif

@@ -1,0 +1,380 @@
+use std::cell::RefCell;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use wimp::app::View;
+use wimp::canvas::Canvas;
+use wimp::command;
+use wimp::input::{Button, Input};
+use wimp::keymap::{Key, Stroke};
+use wimp::menus::Submenu;
+use wimp::palette::ORANGE;
+use wimp::popups::MenuHost;
+
+use super::commands::exists;
+use super::{Action, Filer};
+use crate::config::{Config, Outside, Sources};
+
+thread_local! {
+    /// What the Filer asked applications to open.
+    static OPENED: RefCell<Vec<(String, PathBuf)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn config() -> Rc<Config> {
+    let outside = Outside {
+        open_with: |app: &str, path: &Path| {
+            OPENED.with_borrow_mut(|o| o.push((app.into(), path.into())));
+            Ok(())
+        },
+        upload: |_| Err(io::ErrorKind::Unsupported.into()),
+        browser: false,
+    };
+    Rc::new(Config::from_sources(&Sources::BUNDLED, outside).expect("bundled config"))
+}
+
+/// A fresh directory `name` with `Music/`, `logo,aff` and `ode.ly`.
+fn tree(name: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("filer-{name}-{}", std::process::id()));
+    if root.exists() {
+        std::fs::remove_dir_all(&root).expect("stale tree");
+    }
+    std::fs::create_dir_all(root.join("Music")).expect("Music");
+    std::fs::write(root.join("logo,aff"), "Draw").expect("logo");
+    std::fs::write(root.join("ode.ly"), "{ c }").expect("ode");
+    root
+}
+
+fn filer(dir: &Path) -> Filer {
+    let mut f = Filer::new(dir.to_owned(), config());
+    f.handle(Input::Resize { w: 480, h: 320 });
+    f
+}
+
+/// The window point in the middle of `name`'s icon.
+fn centre(f: &Filer, name: &str) -> (i32, i32) {
+    let i = f.items.iter().position(|i| i.name == name).expect(name);
+    let (r, cell) = (f.work_rect(), f.grid().cell(i));
+    (
+        r.x + cell.x + cell.w / 2,
+        r.y + cell.y + cell.h / 2 - f.scroll,
+    )
+}
+
+fn chosen(f: &Filer) -> Vec<&str> {
+    f.selected_items().map(|i| i.name.as_str()).collect()
+}
+
+fn press(f: &mut Filer, (x, y): (i32, i32), button: Button) -> Action {
+    f.handle(Input::Press { x, y, button })
+}
+
+fn press_on(f: &mut Filer, name: &str, button: Button) -> Action {
+    let at = centre(f, name);
+    press(f, at, button)
+}
+
+fn run(f: &mut Filer, src: &str) -> Action {
+    f.run(&command::parse(src).expect("a command"))
+}
+
+fn key(f: &mut Filer, key: Key) -> Action {
+    f.handle(Input::Key(Stroke::plain(key)))
+}
+
+fn typed(f: &mut Filer, text: &str) {
+    for c in text.chars() {
+        f.handle(Input::Char(c));
+    }
+}
+
+/// Drags the selection from `from` to `to` in `f`, Shift held if `shift`.
+fn drag(f: &mut Filer, from: (i32, i32), to: (i32, i32), shift: bool) {
+    f.modifiers(shift);
+    press(f, from, Button::Select);
+    f.handle(Input::Motion { x: to.0, y: to.1 });
+}
+
+#[test]
+fn menus_and_keys_only_name_known_commands() {
+    let config = config();
+    for name in config.menus.names() {
+        let def = config.menus.get(name).expect("a listed menu");
+        for entry in &def.entries {
+            for call in entry.command.iter().flatten() {
+                assert!(exists(&call.name), "{name}: {}", call.name);
+            }
+            if let Some(Submenu::Menu(sub)) = &entry.submenu {
+                assert!(config.menus.get(sub).is_some(), "{name}: {sub}");
+            }
+        }
+    }
+    for (stroke, calls) in config.keys.bindings() {
+        assert!(calls.iter().all(|c| exists(&c.name)), "{stroke}");
+    }
+}
+
+#[test]
+fn clicks_select_like_the_risc_os_filer() {
+    let root = tree("select");
+    type Clicks = &'static [(&'static str, Button)];
+    let cases: [(&str, Clicks, &[&str]); 5] = [
+        ("one", &[("logo,aff", Button::Select)], &["logo,aff"]),
+        (
+            "another",
+            &[("logo,aff", Button::Select), ("ode.ly", Button::Select)],
+            &["ode.ly"],
+        ),
+        (
+            "adjust adds",
+            &[("logo,aff", Button::Select), ("Music", Button::Adjust)],
+            &["logo,aff", "Music"],
+        ),
+        (
+            "adjust takes away",
+            &[("logo,aff", Button::Adjust), ("logo,aff", Button::Adjust)],
+            &[],
+        ),
+        (
+            "between icons",
+            &[("logo,aff", Button::Select), ("", Button::Select)],
+            &[],
+        ),
+    ];
+    for (label, clicks, want) in cases {
+        let mut f = filer(&root);
+        for (name, button) in clicks {
+            let empty = (f.work_rect().x + 20, f.work_rect().bottom() - 10);
+            let at = if name.is_empty() {
+                empty
+            } else {
+                centre(&f, name)
+            };
+            press(&mut f, at, *button);
+            f.handle(Input::Release { button: *button });
+        }
+        assert_eq!(chosen(&f), *want, "{label}");
+    }
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
+fn dragging_onto_a_directory_icon_copies_or_moves() {
+    let cases = [("copy", false, true), ("move", true, false)];
+    for (label, shift, kept) in cases {
+        let root = tree(label);
+        let mut f = filer(&root);
+        let (logo, music) = (centre(&f, "logo,aff"), centre(&f, "Music"));
+        press(&mut f, logo, Button::Select);
+        f.handle(Input::Release {
+            button: Button::Select,
+        });
+        drag(&mut f, logo, music, shift);
+        f.handle(Input::Release {
+            button: Button::Select,
+        });
+        assert!(root.join("Music/logo,aff").is_file(), "{label}: arrived");
+        assert_eq!(root.join("logo,aff").exists(), kept, "{label}: source");
+        let names: Vec<_> = f.items.iter().map(|i| i.name.as_str()).collect();
+        assert_eq!(names.contains(&"logo,aff"), kept, "{label}: listed");
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+}
+
+#[test]
+fn other_windows_take_drops() {
+    let cases = [
+        ("into-window", false, false),
+        ("into-icon", false, true),
+        ("move-there", true, false),
+    ];
+    for (label, shift, on_icon) in cases {
+        let root = tree(label);
+        std::fs::create_dir_all(root.join("Music/Old")).expect("Old");
+        let mut source = filer(&root);
+        let mut target = filer(&root.join("Music"));
+        let ode = centre(&source, "ode.ly");
+        press(&mut source, ode, Button::Select);
+        source.handle(Input::Release {
+            button: Button::Select,
+        });
+        drag(&mut source, ode, (600, 100), shift);
+        let (x, y) = if on_icon {
+            centre(&target, "Old")
+        } else {
+            (400, 250)
+        };
+        assert_eq!(
+            target.drop_from(&mut source, x, y),
+            Action::Redraw,
+            "{label}"
+        );
+        source.handle(Input::Release {
+            button: Button::Select,
+        });
+        let into = if on_icon {
+            root.join("Music/Old")
+        } else {
+            root.join("Music")
+        };
+        assert!(into.join("ode.ly").is_file(), "{label}: arrived");
+        assert_eq!(root.join("ode.ly").exists(), !shift, "{label}: source");
+        let listed = source.items.iter().any(|i| i.name == "ode.ly");
+        assert_eq!(listed, !shift, "{label}: source listed");
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+}
+
+#[test]
+fn a_drop_back_into_the_same_directory_does_nothing() {
+    let root = tree("same");
+    let mut source = filer(&root);
+    let mut other = filer(&root);
+    let ode = centre(&source, "ode.ly");
+    press(&mut source, ode, Button::Select);
+    drag(&mut source, ode, (600, 100), false);
+    assert_eq!(other.drop_from(&mut source, 400, 250), Action::None);
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
+fn prompts_name_new_renamed_and_copied_objects() {
+    let cases = [
+        ("NEWDIR", None, 0, "Scores", "Scores", true),
+        ("RENAME", Some("ode.ly"), 6, "song.ly", "song.ly", false),
+        ("COPY", Some("ode.ly"), 0, "", "Copy of ode.ly", true),
+        ("RENAME", Some("ode.ly"), 6, "a/b", "ode.ly", true),
+    ];
+    for (command, select, erased, typed_text, want, ode_stays) in cases {
+        let root = tree(&format!("prompt-{command}-{}", typed_text.len()));
+        let mut f = filer(&root);
+        if let Some(name) = select {
+            press_on(&mut f, name, Button::Select);
+        }
+        run(&mut f, command);
+        for _ in 0..erased {
+            key(&mut f, Key::Backspace);
+        }
+        typed(&mut f, typed_text);
+        key(&mut f, Key::Return);
+        let label = format!("{command} {typed_text:?}");
+        assert!(root.join(want).exists(), "{label}: {want}");
+        assert_eq!(root.join("ode.ly").exists(), ode_stays, "{label}");
+        assert_eq!(chosen(&f), [want], "{label}: selected");
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+}
+
+#[test]
+fn deleting_asks_first() {
+    let cases = [(Key::Escape, true), (Key::Return, false)];
+    for (answer, kept) in cases {
+        let root = tree(&format!("delete-{kept}"));
+        let mut f = filer(&root);
+        press_on(&mut f, "Music", Button::Select);
+        press_on(&mut f, "ode.ly", Button::Adjust);
+        run(&mut f, "DELETE");
+        assert!(f.deleting.is_some(), "a box asks");
+        key(&mut f, answer);
+        assert!(f.deleting.is_none());
+        assert_eq!(root.join("Music").exists(), kept, "{answer:?}");
+        assert_eq!(root.join("ode.ly").exists(), kept, "{answer:?}");
+        assert!(root.join("logo,aff").exists());
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+}
+
+#[test]
+fn double_clicks_open_directories_here_and_files_elsewhere() {
+    let root = tree("open");
+    let cases = [
+        ("Music", Action::Open(Box::new(filer(&root))), None),
+        ("logo,aff", Action::Redraw, Some("drawplus")),
+        ("ode.ly", Action::Redraw, Some("stich")),
+    ];
+    for (name, want, app) in cases {
+        let mut f = filer(&root);
+        OPENED.with_borrow_mut(Vec::clear);
+        let (x, y) = centre(&f, name);
+        press(&mut f, (x, y), Button::Select);
+        assert_eq!(f.handle(Input::Repeat { x, y, count: 2 }), want, "{name}");
+        let opened = OPENED.with_borrow(|o| o.first().map(|(a, p)| (a.clone(), p.clone())));
+        assert_eq!(
+            opened,
+            app.map(|a| (a.to_owned(), root.join(name))),
+            "{name}"
+        );
+    }
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
+fn menus_shade_what_needs_a_selection() {
+    let root = tree("shade");
+    let mut f = filer(&root);
+    let calls = |src: &str| command::parse(src).expect("a command");
+    let cases = [
+        ("RENAME", false, true),
+        ("DELETE", false, true),
+        ("SELECTALL", true, true),
+        ("UPLOAD", false, false),
+    ];
+    for (src, before, after) in cases {
+        f.selected.fill(false);
+        assert_eq!(f.known(&calls(src)), before, "{src} with nothing selected");
+        let at = centre(&f, "ode.ly");
+        press(&mut f, at, Button::Select);
+        assert_eq!(f.known(&calls(src)), after, "{src} with one selected");
+    }
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
+fn snapshots_bring_windows_back() {
+    let root = tree("snapshot");
+    let mut f = filer(&root);
+    run(&mut f, "DISPLAY \"small\":SORT \"type\":HIDDEN");
+    let kept = f.snapshot().expect("a snapshot");
+    let back = Filer::restore(&kept, config()).expect("restored");
+    assert_eq!(back.snapshot(), Some(kept));
+    assert_eq!(back.title(), root.display().to_string());
+    assert_eq!(
+        back.items.first().map(|i| i.name.as_str()),
+        Some("Music"),
+        "by type"
+    );
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
+fn arriving_files_appear() {
+    let root = tree("arrive");
+    let mut f = filer(&root);
+    std::fs::write(root.join("new,fff"), "hi").expect("new");
+    assert_eq!(
+        f.files_arrived(&root.join("Music")),
+        Action::None,
+        "elsewhere"
+    );
+    assert_eq!(f.files_arrived(&root), Action::Redraw);
+    assert!(f.items.iter().any(|i| i.name == "new,fff"));
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
+fn icons_and_names_are_drawn() {
+    let root = tree("draw");
+    let f = filer(&root);
+    let mut px = vec![0u32; 480 * 320];
+    f.draw(&mut Canvas::new(&mut px, 480, 320));
+    assert!(px.contains(&ORANGE), "the directory icon");
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
+fn help_lists_the_mouse_keys_and_commands() {
+    let text = Filer::help_text(&config());
+    for want in ["Shift drag", "F5         REFRESH", "DOWNLOAD"] {
+        assert!(text.contains(want), "{want}");
+    }
+}
