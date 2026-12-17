@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! The icons, drawn rather than loaded: a folder for a directory, a page
 //! for a file, its band coloured by kind and, large, the kind written on.
 

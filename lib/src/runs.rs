@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! Which application opens a file: the `runs` file, one rule per line,
 //! the first that matches wins.
 //!

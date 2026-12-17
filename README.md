@@ -71,5 +71,6 @@ just web
 
 ## License
 
-(c) 2026 Sascha Teske
+GPL-3.0-only, see [LICENSE](./LICENSE); trademark term and notices in
+[NOTICE](./NOTICE). The bundled Spleen font is BSD-2, see
 [LICENSE.spleen](./LICENSE.spleen).

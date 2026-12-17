@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! A Filer window: the contents of one directory as icons, selected
 //! with Select and Adjust, opened with a double click, dragged to copy
 //! (Shift: move) into a directory icon or another Filer window, and

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! Help text for `--help`: the mouse, keys and every command.
 
 use std::fmt::Write;

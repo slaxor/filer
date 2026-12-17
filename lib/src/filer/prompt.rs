@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! The status line as a prompt: names for a new directory, a rename or
 //! a copy, typed into a text field after the question.
 

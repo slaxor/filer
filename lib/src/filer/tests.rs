@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 use std::cell::RefCell;
 use std::io;
 use std::path::{Path, PathBuf};

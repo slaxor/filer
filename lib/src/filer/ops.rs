@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! What the Filer does to files: listing, opening, making, renaming,
 //! copying, moving, deleting, uploading and downloading.
 

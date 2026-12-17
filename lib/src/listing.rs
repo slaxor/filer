@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! What a Filer window shows: the entries of a directory as items in
 //! order, and the grid that places their icons.
 

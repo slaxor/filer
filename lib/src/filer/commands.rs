@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! Commands, named as in keys and menus files. Each has help text for
 //! menus and `--help`, a handler, and whether it can run now: menus
 //! shade it otherwise.
