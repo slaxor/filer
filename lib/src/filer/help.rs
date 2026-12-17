@@ -10,7 +10,8 @@ const MOUSE: &str = "\
 Mouse, as in the RISC OS Filer:
   Select      pick an icon alone; between icons, pick none
   Adjust      add an icon to the selection or take it away
-  double      open: a directory in a new window, a file in its application
+  double      open: a directory in this window, a file in its application
+  Shift double  open a directory in a new window
   drag        copy the selection into a directory icon or another window
   Shift drag  move it there instead
   Menu        the window menu

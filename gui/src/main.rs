@@ -31,7 +31,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
     let dirs: Vec<PathBuf> = if args.is_empty() {
-        vec![wimp::store::home().unwrap_or_else(|| PathBuf::from("/"))]
+        vec![PathBuf::from(Filer::START)]
     } else {
         args.into_iter().map(PathBuf::from).collect()
     };

@@ -53,7 +53,7 @@ fn one_selected(f: &Filer) -> bool {
 pub static COMMANDS: &[Command] = &[
     when(
         "RUN",
-        "Open the selection: directories here, files in their application",
+        "Open the selection: a directory in this window (Shift: a new one), files in their application",
         some_selected,
         |f, _| f.open_selected(),
     ),
@@ -124,13 +124,23 @@ pub static COMMANDS: &[Command] = &[
     ),
     when(
         "OPENPARENT",
-        "Open the directory above in a new window",
+        "Show the directory above (Shift: in a new window)",
         |f| f.dir.parent().is_some(),
         |f, _| f.open_parent(),
     ),
-    cmd("HOME", "Open the home directory in a new window", |f, _| {
-        f.open_home()
-    }),
+    cmd(
+        "HOME",
+        "Show the home directory (Shift: in a new window)",
+        |f, _| f.open_home(),
+    ),
+    cmd(
+        "NEWWINDOW",
+        "Open this directory in another window",
+        |f, _| {
+            f.popups.close();
+            f.window(f.dir.clone())
+        },
+    ),
     cmd("REFRESH", "List the directory again", |f, _| {
         f.refresh();
         Action::Redraw

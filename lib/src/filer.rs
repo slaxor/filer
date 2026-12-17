@@ -109,6 +109,10 @@ impl Filer {
         filer
     }
 
+    /// Where a filer starts when it is told no directory: the top, which
+    /// in the browser holds `home` and `shared`.
+    pub const START: &str = "/";
+
     /// The window as [`wimp::app::View::snapshot`] kept it.
     pub fn restore(bytes: &[u8], config: Rc<Config>) -> Option<Filer> {
         let text = std::str::from_utf8(bytes).ok()?;
@@ -265,8 +269,7 @@ impl Filer {
         Action::Redraw
     }
 
-    /// Opens the icon: a directory in a new window, a file in the
-    /// application for it.
+    /// Opens the icon as [`Filer::open_item`] does.
     fn double_click(&mut self, x: i32, y: i32) -> Action {
         self.pressed = None;
         match self.item_at(x, y) {
@@ -653,10 +656,12 @@ impl wimp::app::View for Filer {
         Filer::modifiers(self, shift)
     }
 
-    /// A window on the home directory.
+    /// A window on [`Filer::START`].
     fn new_window(&mut self) -> Option<Filer> {
-        let home = wimp::store::home().unwrap_or_else(|| PathBuf::from("/"));
-        Some(Filer::new(home, Rc::clone(&self.config)))
+        Some(Filer::new(
+            PathBuf::from(Filer::START),
+            Rc::clone(&self.config),
+        ))
     }
 
     /// A directory handed over opens in a new window; files are for other

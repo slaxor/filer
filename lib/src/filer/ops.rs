@@ -59,51 +59,87 @@ impl Filer {
         }
     }
 
-    /// Opens icon `i`: a directory in a new window, a file in the
-    /// application the `runs` rules name for it.
+    /// Opens icon `i`: a directory in this window (with Shift held, in
+    /// a new one), a file in the application the `runs` rules name for it.
     pub(super) fn open_item(&mut self, i: usize) -> Action {
         let path = self.dir.join(&self.items[i].name);
         if self.items[i].dir {
-            return Action::Open(Box::new(Filer::new(path, Rc::clone(&self.config))));
-        }
-        let Some(app) = self.config.runs.app_for(&path) else {
-            return self.say(format!("No application opens {}", self.items[i].name));
-        };
-        match (self.config.outside.open_with)(app, &path) {
-            Ok(()) => self.say(format!("{} opens {}", app, self.items[i].name)),
-            Err(e) => self.say(format!("{app}: {e}")),
+            self.go(path)
+        } else {
+            self.run_file(&path)
         }
     }
 
-    /// Opens every selected icon.
+    /// Opens every selected icon. A single directory opens as
+    /// [`Self::open_item`] does; several each get a window of their own.
     pub(super) fn open_selected(&mut self) -> Action {
-        let chosen: Vec<usize> = (0..self.items.len())
-            .filter(|&i| self.selected[i])
+        let chosen: Vec<(PathBuf, bool)> = self
+            .selected_items()
+            .map(|i| (self.dir.join(&i.name), i.dir))
             .collect();
-        if chosen.is_empty() {
-            return self.say("Nothing selected");
+        match chosen.as_slice() {
+            [] => self.say("Nothing selected"),
+            [(dir, true)] => self.go(dir.clone()),
+            _ => chosen
+                .into_iter()
+                .fold(Action::None, |action, (path, dir)| {
+                    let next = if dir {
+                        self.window(path)
+                    } else {
+                        self.run_file(&path)
+                    };
+                    action.and(next)
+                }),
         }
-        chosen
-            .into_iter()
-            .fold(Action::None, |action, i| action.and(self.open_item(i)))
     }
 
-    /// A window on the directory above.
+    /// The directory above, as [`Self::go`] goes there.
     pub(super) fn open_parent(&mut self) -> Action {
         match self.dir.parent() {
-            Some(parent) => Action::Open(Box::new(Filer::new(
-                parent.to_owned(),
-                Rc::clone(&self.config),
-            ))),
+            Some(parent) => self.go(parent.to_owned()),
             None => self.say("This is the top"),
         }
     }
 
-    /// A window on the home directory.
+    /// The home directory, as [`Self::go`] goes there.
     pub(super) fn open_home(&mut self) -> Action {
         match store::home() {
-            Some(home) => Action::Open(Box::new(Filer::new(home, Rc::clone(&self.config)))),
+            Some(home) => self.go(home),
             None => self.say("No home directory"),
+        }
+    }
+
+    /// Shows `dir` in this window, or in a new one while Shift is held.
+    pub(super) fn go(&mut self, dir: PathBuf) -> Action {
+        if self.shift {
+            return self.window(dir);
+        }
+        self.selected.fill(false);
+        self.dir = dir;
+        self.scroll = 0;
+        self.prompt = None;
+        self.deleting = None;
+        self.pressed = None;
+        self.refresh();
+        Action::Redraw
+    }
+
+    /// A new window on `dir`.
+    pub(super) fn window(&self, dir: PathBuf) -> Action {
+        Action::Open(Box::new(Filer::new(dir, Rc::clone(&self.config))))
+    }
+
+    fn run_file(&mut self, path: &Path) -> Action {
+        let name = path.file_name().map_or_else(
+            || path.display().to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        );
+        let Some(app) = self.config.runs.app_for(path) else {
+            return self.say(format!("No application opens {name}"));
+        };
+        match (self.config.outside.open_with)(app, path) {
+            Ok(()) => self.say(format!("{app} opens {name}")),
+            Err(e) => self.say(format!("{app}: {e}")),
         }
     }
 

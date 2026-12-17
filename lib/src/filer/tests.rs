@@ -285,25 +285,65 @@ fn deleting_asks_first() {
     }
 }
 
+/// The directory of the window `action` opens, if it opens one.
+fn new_window_on(action: &Action) -> Option<PathBuf> {
+    match action {
+        Action::Open(filer) => Some(filer.dir.clone()),
+        _ => None,
+    }
+}
+
 #[test]
-fn double_clicks_open_directories_here_and_files_elsewhere() {
+fn double_clicks_open_directories_here_or_with_shift_anew_and_files_elsewhere() {
     let root = tree("open");
+    let music = root.join("Music");
     let cases = [
-        ("Music", Action::Open(Box::new(filer(&root))), None),
-        ("logo,aff", Action::Redraw, Some("drawplus")),
-        ("ode.ly", Action::Redraw, Some("stich")),
+        ("Music", false, &music, None, None),
+        ("Music", true, &root, Some(&music), None),
+        ("logo,aff", false, &root, None, Some("drawplus")),
+        ("ode.ly", false, &root, None, Some("stich")),
     ];
-    for (name, want, app) in cases {
+    for (name, shift, here, new, app) in cases {
         let mut f = filer(&root);
         OPENED.with_borrow_mut(Vec::clear);
+        f.modifiers(shift);
         let (x, y) = centre(&f, name);
         press(&mut f, (x, y), Button::Select);
-        assert_eq!(f.handle(Input::Repeat { x, y, count: 2 }), want, "{name}");
+        let action = f.handle(Input::Repeat { x, y, count: 2 });
+        assert_eq!(&f.dir, here, "{name} shift {shift}: this window");
+        assert_eq!(
+            new_window_on(&action).as_ref(),
+            new,
+            "{name} shift {shift}: a new one"
+        );
         let opened = OPENED.with_borrow(|o| o.first().map(|(a, p)| (a.clone(), p.clone())));
         assert_eq!(
             opened,
             app.map(|a| (a.to_owned(), root.join(name))),
             "{name}"
+        );
+    }
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
+fn parent_moves_along_and_new_window_opens_another() {
+    let root = tree("along");
+    let music = root.join("Music");
+    let cases = [
+        ("OPENPARENT", false, &root, None),
+        ("OPENPARENT", true, &music, Some(&root)),
+        ("NEWWINDOW", false, &music, Some(&music)),
+    ];
+    for (src, shift, here, new) in cases {
+        let mut f = filer(&music);
+        f.modifiers(shift);
+        let action = run(&mut f, src);
+        assert_eq!(&f.dir, here, "{src} shift {shift}: this window");
+        assert_eq!(
+            new_window_on(&action).as_ref(),
+            new,
+            "{src} shift {shift}: a new one"
         );
     }
     std::fs::remove_dir_all(&root).expect("cleanup");

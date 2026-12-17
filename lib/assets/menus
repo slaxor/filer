@@ -12,6 +12,7 @@
 	"New directory..."		NEWDIR
 	"Open parent"		OPENPARENT
 	"Home"		HOME
+	"New window"		NEWWINDOW
 #ifdef Web
 	"Upload..."		UPLOAD
 	"Abandon uploads"		ABANDON
