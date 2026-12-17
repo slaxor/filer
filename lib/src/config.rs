@@ -54,6 +54,8 @@ pub struct Config {
     pub menus: MenuSet,
     pub runs: Runs,
     pub outside: Outside,
+    /// What the Info box says.
+    pub about: wimp::about::About,
 }
 
 /// A configuration source that failed to parse.
@@ -108,6 +110,7 @@ impl Config {
             menus: MenuSet::parse(sources.menus, defines).map_err(ConfigError::Menus)?,
             runs: Runs::parse(sources.runs).map_err(ConfigError::Runs)?,
             outside,
+            about: wimp::about!("filer"),
         })
     }
 }

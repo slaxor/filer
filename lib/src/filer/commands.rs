@@ -56,6 +56,15 @@ pub static COMMANDS: &[Command] = &[
         some_selected,
         |f, _| f.open_selected(),
     ),
+    cmd(
+        "INFO",
+        "Which filer this is: version, authors, license",
+        |f, _| {
+            f.popups.close();
+            f.info.open(&f.config.about);
+            Action::Redraw
+        },
+    ),
     cmd("SELECTALL", "Select every icon", |f, _| {
         f.selected.fill(true);
         Action::Redraw

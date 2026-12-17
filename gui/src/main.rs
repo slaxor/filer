@@ -18,7 +18,8 @@ const CRASH_REPORTS: Option<Destination> = wimp::crash_destination!();
 const WINDOW_SIZE: (u32, u32) = (520, 360);
 
 fn main() -> Result<(), Box<dyn Error>> {
-    crash::init(APP, env!("CARGO_PKG_VERSION"), CRASH_REPORTS);
+    let about = wimp::about!(APP);
+    crash::init(about.name, about.version, CRASH_REPORTS);
     let config = Rc::new(load_config()?);
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {

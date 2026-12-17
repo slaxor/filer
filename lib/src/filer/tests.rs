@@ -408,3 +408,21 @@ fn uploads_here_show_their_progress() {
     }
     std::fs::remove_dir_all(&root).expect("cleanup");
 }
+
+#[test]
+fn info_shows_which_filer_runs_until_ok() {
+    let root = tree("info");
+    let mut f = filer(&root);
+    run(&mut f, "INFO");
+    assert!(f.info.is_open());
+    assert_eq!(
+        press_on(&mut f, "ode.ly", Button::Select),
+        Action::None,
+        "the box takes clicks"
+    );
+    assert!(chosen(&f).is_empty());
+    key(&mut f, Key::Return);
+    assert!(!f.info.is_open());
+    assert!(f.config.about.text().starts_with("filer "));
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}

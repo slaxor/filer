@@ -3,6 +3,7 @@
 | Override with ~/.config/filer/menus
 
 .Filer.Window "Filer"
+	"Info"		INFO
 	"Display"		> .Display
 	"File"		> .File
 	"Select all"		SELECTALL

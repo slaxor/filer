@@ -11,6 +11,7 @@ mod prompt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use wimp::about::InfoBox;
 use wimp::canvas::{Canvas, Rect};
 use wimp::dialog::{Dialog, DialogEvent};
 use wimp::furniture::{self, Extent, Furniture, Layout, Part};
@@ -65,6 +66,7 @@ pub struct Filer {
     popups: Popups,
     prompt: Option<Prompt>,
     deleting: Option<Dialog<bool>>,
+    info: InfoBox,
     pressed: Option<Pressed>,
     drag: Option<Drag>,
     shift: bool,
@@ -93,6 +95,7 @@ impl Filer {
             popups: Popups::default(),
             prompt: None,
             deleting: None,
+            info: InfoBox::default(),
             pressed: None,
             drag: None,
             shift: false,
@@ -161,6 +164,10 @@ impl Filer {
 
     /// Handles one input event.
     pub fn handle(&mut self, input: Input) -> Action {
+        let bounds = Rect::new(0, 0, self.furniture.w, self.furniture.h);
+        if let Some(action) = self.info.handle(input, bounds, &self.config.font) {
+            return action;
+        }
         if let Some(action) = self.deleting_input(input) {
             return action;
         }
@@ -518,10 +525,11 @@ impl Filer {
             },
         );
         self.popups.draw(canvas, &config.font);
+        let bounds = Rect::new(0, 0, self.furniture.w, self.furniture.h);
         if let Some(dialog) = &self.deleting {
-            let bounds = Rect::new(0, 0, self.furniture.w, self.furniture.h);
             dialog.draw(canvas, bounds, &config.font);
         }
+        self.info.draw(canvas, bounds, &config.font);
     }
 
     /// The icons in view; what spills over the edges the status line and
