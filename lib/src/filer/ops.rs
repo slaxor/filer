@@ -16,10 +16,16 @@ impl Filer {
     pub(super) fn refresh(&mut self) {
         let chosen: Vec<String> = self.selected_items().map(|i| i.name.clone()).collect();
         match store::list(&self.dir) {
-            Ok(entries) => self.items = listing::items(entries, self.sort, self.hidden),
+            Ok(entries) => {
+                self.items = listing::items(entries, self.sort, self.hidden);
+                if std::mem::take(&mut self.unlisted) {
+                    self.message = None;
+                }
+            }
             Err(e) => {
                 self.items.clear();
                 self.message = Some(format!("{}: {e}", self.dir.display()));
+                self.unlisted = true;
             }
         }
         self.unfinished = store::unfinished_uploads(&self.dir);

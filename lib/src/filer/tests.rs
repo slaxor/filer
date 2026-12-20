@@ -327,6 +327,26 @@ fn double_clicks_open_directories_here_or_with_shift_anew_and_files_elsewhere() 
 }
 
 #[test]
+fn listing_problems_go_once_the_directory_lists_and_other_messages_stay() {
+    let root = tree("unlisted");
+    let later = root.join("later");
+    let mut f = filer(&later);
+    assert!(
+        f.message
+            .as_deref()
+            .is_some_and(|m| m.starts_with(&*later.to_string_lossy()))
+    );
+    std::fs::create_dir(&later).expect("later");
+    f.refresh();
+    assert_eq!(f.message, None, "listed now");
+
+    f.say("copied 3 files");
+    f.refresh();
+    assert_eq!(f.message.as_deref(), Some("copied 3 files"));
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
 fn parent_moves_along_and_new_window_opens_another() {
     let root = tree("along");
     let music = root.join("Music");

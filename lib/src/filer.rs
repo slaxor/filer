@@ -72,6 +72,9 @@ pub struct Filer {
     drag: Option<Drag>,
     shift: bool,
     message: Option<String>,
+    /// The message says why the directory could not be listed, and goes
+    /// once it can.
+    unlisted: bool,
     focused: bool,
     /// Uploads to this directory begun and not finished.
     unfinished: Vec<wimp::store::Unfinished>,
@@ -101,6 +104,7 @@ impl Filer {
             drag: None,
             shift: false,
             message: None,
+            unlisted: false,
             focused: true,
             unfinished: Vec::new(),
             uploading: None,
@@ -415,6 +419,7 @@ impl Filer {
 
     fn say(&mut self, msg: impl Into<String>) -> Action {
         self.message = Some(msg.into());
+        self.unlisted = false;
         Action::Redraw
     }
 
