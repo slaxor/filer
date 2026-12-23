@@ -447,22 +447,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
-name = "filer"
-version = "0.1.3"
-dependencies = [
- "wimp",
-]
-
-[[package]]
-name = "filer-gui"
-version = "0.1.3"
-dependencies = [
- "filer",
- "wimp",
- "winit",
-]
-
-[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1364,6 +1348,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsfiler"
+version = "0.1.3"
+dependencies = [
+ "wimp",
+]
+
+[[package]]
+name = "rsfiler-gui"
+version = "0.1.3"
+dependencies = [
+ "rsfiler",
+ "wimp",
+ "winit",
+]
+
+[[package]]
 name = "rustc_version"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2018,7 +2018,7 @@ dependencies = [
 [[package]]
 name = "wimp"
 version = "0.2.10"
-source = "git+https://git.int.m11s.de/slaxor/wimp#067c5536e455d2f77ca918020c633dc66e758fab"
+source = "git+https://git.int.m11s.de/slaxor/wimp#2c615888566b61db0766dc1429c533cfaa4a23dc"
 dependencies = [
  "aes-gcm",
  "arboard",
