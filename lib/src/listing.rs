@@ -40,18 +40,27 @@ impl Item {
         filetype::shown(&self.name)
     }
 
-    /// What kind of file it is: the `,xxx` filetype, else the
-    /// extension, in lower case, else Text (`fff`); empty for a
+    /// What kind of file it is ([`filetype::kind`]); empty for a
     /// directory.
     pub fn kind(&self) -> String {
         if self.dir {
             return String::new();
         }
-        let path = Path::new(&self.name);
-        let extension = || path.extension().map(|e| e.to_string_lossy().to_lowercase());
-        match filetype::of(path) {
-            Some(t) => format!("{t:03x}"),
-            None => extension().unwrap_or_else(|| format!("{:03x}", filetype::TEXT)),
+        filetype::kind(&self.name)
+    }
+
+    /// The kind as the status line names it: the type's name and
+    /// number, the extension, or Text.
+    pub fn kind_name(&self) -> String {
+        match filetype::of(Path::new(&self.name)) {
+            Some(t) if filetype::KNOWN.iter().any(|(k, _)| *k == t) => {
+                format!("{}, &{t:03X}", filetype::name(t))
+            }
+            Some(t) => filetype::name(t),
+            None => match Path::new(&self.name).extension() {
+                Some(e) => format!(".{}", e.to_string_lossy()),
+                None => filetype::name(filetype::TEXT),
+            },
         }
     }
 }
@@ -269,6 +278,23 @@ mod tests {
                 dir,
             };
             assert_eq!(item.kind(), want, "{name}");
+        }
+    }
+
+    #[test]
+    fn kinds_have_names_for_the_status_line() {
+        let cases = [
+            ("logo,aff", "DrawFile, &AFF"),
+            ("thing,123", "&123"),
+            ("ode.ly", ".ly"),
+            ("mounts", "Text"),
+        ];
+        for (name, want) in cases {
+            let item = Item {
+                name: name.into(),
+                dir: false,
+            };
+            assert_eq!(item.kind_name(), want, "{name}");
         }
     }
 

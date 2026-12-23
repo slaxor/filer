@@ -22,10 +22,10 @@ use wimp::palette::{BLACK, GREY1, GREY4, GREY6, WHITE};
 use wimp::popups::MenuContext;
 
 use crate::config::Config;
-use crate::icons;
 use crate::listing::{self, Display, Grid, Item, Sort};
 pub use commands::COMMANDS;
 use prompt::Prompt;
+use wimp::icons;
 
 const WINDOW_MENU: &str = "Filer.Window";
 const ARROW_PX: i32 = 16;
@@ -517,7 +517,7 @@ impl Filer {
                 continue;
             }
             let (icon, (nx, ny)) = grid.icon_and_name(cell, font.height);
-            icons::draw(canvas, icon, item, font);
+            icons::draw(canvas, icon, &item.name, item.dir, font);
             let name = listing::fit(item.shown(), chars);
             let width = font.str_width(&name);
             let nx = match self.display {
@@ -592,9 +592,14 @@ impl Filer {
                 u.name,
                 ops::progress(u.uploaded, u.size)
             ),
-            (None, None, None) if chosen > 0 => {
-                format!("{} objects, {chosen} selected", self.items.len())
-            }
+            (None, None, None) if chosen > 0 => match self.only_selected() {
+                Some(i) if !self.items[i].dir => {
+                    let item = &self.items[i];
+                    let (count, shown) = (self.items.len(), item.shown());
+                    format!("{count} objects, {shown} selected: {}", item.kind_name())
+                }
+                _ => format!("{} objects, {chosen} selected", self.items.len()),
+            },
             (None, None, None) => format!("{} objects", self.items.len()),
         }
     }

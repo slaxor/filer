@@ -5,6 +5,5 @@
 
 pub mod config;
 pub mod filer;
-pub mod icons;
 pub mod listing;
 pub mod runs;
