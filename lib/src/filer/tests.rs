@@ -116,6 +116,73 @@ fn menus_and_keys_only_name_known_commands() {
 }
 
 #[test]
+fn the_menu_button_asks_for_the_window_menu_whose_help_shows_below() {
+    let root = tree("menu");
+    let mut f = filer(&root);
+    let centre = centre(&f, "Music");
+    let press = Input::Press {
+        x: centre.0,
+        y: centre.1,
+        button: Button::Menu,
+    };
+    assert_eq!(f.handle(press), Action::Menu(super::WINDOW_MENU.into()));
+    let ctx = f.menus().expect("the filer has menus");
+    assert!(ctx.menus.get(super::WINDOW_MENU).is_some());
+    let help = "Show the directory above";
+    assert_eq!(f.menu_help(Some(help.into())), Action::Redraw);
+    assert_eq!(f.menu_help.as_deref(), Some(help));
+    assert_eq!(
+        f.menu_chosen(&command::parse("SELECTALL").expect("a command")),
+        Action::Redraw
+    );
+    assert!(f.selected.iter().all(|s| *s), "menus run commands");
+}
+
+#[test]
+fn types_show_nowhere_but_in_icons_and_set_type_changes_them() {
+    let root = tree("settype");
+    std::fs::write(root.join("mounts"), "[shared]").expect("mounts");
+    let mut f = filer(&root);
+    let shown: Vec<&str> = f.items.iter().map(|i| i.shown()).collect();
+    assert_eq!(shown, ["logo", "mounts", "Music", "ode.ly"]);
+    press_on(&mut f, "mounts", Button::Select);
+    assert_eq!(
+        f.selected_type(),
+        Some(0xfff),
+        "no type, no extension: Text"
+    );
+    assert!(f.ticked(&command::parse("SETTYPE \"&FFF\"").expect("a command")));
+    run(&mut f, "SETTYPE");
+    assert_eq!(f.prompt.as_ref().map(|p| p.text.text()), Some("Text"));
+    for _ in 0.."Text".len() {
+        key(&mut f, Key::Backspace);
+    }
+    typed(&mut f, "DrawFile");
+    key(&mut f, Key::Return);
+    assert!(root.join("mounts,aff").exists());
+    assert_eq!(chosen(&f), ["mounts,aff"], "still selected");
+    run(&mut f, "SELECTALL");
+    run(&mut f, "SETTYPE \"&fff\"");
+    let mut names: Vec<String> = std::fs::read_dir(&root)
+        .expect("listing")
+        .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(
+        names,
+        ["Music", "logo,fff", "mounts,fff", "ode.ly,fff"],
+        "directories keep no type"
+    );
+    let menu = f.dynamic("FILETYPES").expect("the Set type menu");
+    assert_eq!(menu.entries.first().map(|e| e.label.as_str()), Some("Text"));
+    assert_eq!(
+        menu.entries.last().map(|e| e.label.as_str()),
+        Some("Other...")
+    );
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
 fn clicks_select_like_the_risc_os_filer() {
     let root = tree("select");
     type Clicks = &'static [(&'static str, Button)];
@@ -245,6 +312,8 @@ fn prompts_name_new_renamed_and_copied_objects() {
         ("RENAME", Some("ode.ly"), 6, "song.ly", "song.ly", false),
         ("COPY", Some("ode.ly"), 0, "", "Copy of ode.ly", true),
         ("RENAME", Some("ode.ly"), 6, "a/b", "ode.ly", true),
+        ("RENAME", Some("logo,aff"), 4, "plan", "plan,aff", true),
+        ("COPY", Some("logo,aff"), 0, "", "Copy of logo,aff", true),
     ];
     for (command, select, erased, typed_text, want, ode_stays) in cases {
         let root = tree(&format!("prompt-{command}-{}", typed_text.len()));

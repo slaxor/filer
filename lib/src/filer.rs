@@ -19,7 +19,7 @@ use wimp::furniture::{self, Extent, Furniture, Layout, Part};
 use wimp::input::{Button, Input};
 use wimp::keymap::{Key, Stroke};
 use wimp::palette::{BLACK, GREY1, GREY4, GREY6, WHITE};
-use wimp::popups::{MenuContext, MenuEvent, Popups};
+use wimp::popups::MenuContext;
 
 use crate::config::Config;
 use crate::icons;
@@ -64,7 +64,8 @@ pub struct Filer {
     scroll: i32,
     /// A drag of the scroll bar's slider and where it was grabbed.
     slider: Option<i32>,
-    popups: Popups,
+    /// What the menu entry under the pointer does.
+    menu_help: Option<String>,
     prompt: Option<Prompt>,
     deleting: Option<Dialog<bool>>,
     info: InfoBox,
@@ -96,7 +97,7 @@ impl Filer {
             furniture: Layout { w: 480, h: 320 },
             scroll: 0,
             slider: None,
-            popups: Popups::default(),
+            menu_help: None,
             prompt: None,
             deleting: None,
             info: InfoBox::default(),
@@ -218,9 +219,6 @@ impl Filer {
     }
 
     fn press(&mut self, x: i32, y: i32, button: Button) -> Action {
-        if self.popups.is_open() {
-            return self.with_menus(|popups, ctx| popups.press(x, y, button, ctx));
-        }
         if let Some(field) = self.prompt_field()
             && button != Button::Menu
         {
@@ -230,7 +228,7 @@ impl Filer {
             self.prompt = None;
         }
         if button == Button::Menu {
-            return self.with_menus(|popups, ctx| popups.open(WINDOW_MENU, x, y, ctx));
+            return Action::Menu(WINDOW_MENU.into());
         }
         if self.work_rect().contains(x, y) {
             return self.click(x, y, button);
@@ -283,9 +281,6 @@ impl Filer {
     }
 
     fn motion(&mut self, x: i32, y: i32) -> Action {
-        if self.popups.is_open() {
-            return self.with_menus(|popups, ctx| popups.motion(x, y, ctx));
-        }
         if let Some(grab) = self.slider {
             let well = self.furniture.rect(Part::VWell);
             let extent = self.extent();
@@ -359,10 +354,6 @@ impl Filer {
     }
 
     fn key(&mut self, stroke: Stroke) -> Action {
-        if self.popups.is_open() && stroke == Stroke::plain(Key::Escape) {
-            self.popups.close();
-            return Action::Redraw;
-        }
         if self.prompt.is_some() {
             return self.prompt_key(stroke);
         }
@@ -385,35 +376,6 @@ impl Filer {
                 Action::Redraw
             }
             _ => Action::None,
-        }
-    }
-
-    /// Runs the popups with a menu context, then acts on what they report.
-    fn with_menus(&mut self, act: impl FnOnce(&mut Popups, &MenuContext) -> MenuEvent) -> Action {
-        let mut popups = std::mem::take(&mut self.popups);
-        let config = Rc::clone(&self.config);
-        let event = act(&mut popups, &self.menu_context(&config));
-        let action = match event {
-            MenuEvent::None => Action::None,
-            MenuEvent::Redraw => Action::Redraw,
-            MenuEvent::Run { calls, keep_open } => {
-                let action = Action::Redraw.and(self.run(&calls));
-                if keep_open {
-                    popups.refresh(&self.menu_context(&config));
-                }
-                action
-            }
-        };
-        self.popups = popups;
-        action
-    }
-
-    fn menu_context<'a>(&'a self, config: &'a Config) -> MenuContext<'a> {
-        MenuContext {
-            menus: &config.menus,
-            host: self,
-            font: &config.font,
-            bounds: Rect::new(0, 0, self.furniture.w, self.furniture.h),
         }
     }
 
@@ -533,7 +495,6 @@ impl Filer {
                 },
             },
         );
-        self.popups.draw(canvas, &config.font);
         let bounds = Rect::new(0, 0, self.furniture.w, self.furniture.h);
         if let Some(dialog) = &self.deleting {
             dialog.draw(canvas, bounds, &config.font);
@@ -557,7 +518,7 @@ impl Filer {
             }
             let (icon, (nx, ny)) = grid.icon_and_name(cell, font.height);
             icons::draw(canvas, icon, item, font);
-            let name = listing::fit(&item.name, chars);
+            let name = listing::fit(item.shown(), chars);
             let width = font.str_width(&name);
             let nx = match self.display {
                 Display::Large => nx + (cell.w - width) / 2,
@@ -609,8 +570,8 @@ impl Filer {
             return;
         }
         let text = self
-            .popups
-            .hover_help(&self.menu_context(&config))
+            .menu_help
+            .clone()
             .or_else(|| self.message.clone())
             .unwrap_or_else(|| self.hint());
         font.draw_str(canvas, x, y, &text, BLACK);
@@ -659,6 +620,24 @@ impl wimp::app::View for Filer {
 
     fn modifiers(&mut self, shift: bool, _ctrl: bool) -> Action {
         Filer::modifiers(self, shift)
+    }
+
+    fn menus(&self) -> Option<MenuContext<'_>> {
+        Some(MenuContext {
+            menus: &self.config.menus,
+            host: self,
+            font: &self.config.font,
+            bounds: Rect::new(0, 0, self.furniture.w, self.furniture.h),
+        })
+    }
+
+    fn menu_chosen(&mut self, calls: &[wimp::command::Call]) -> Action {
+        self.run(calls)
+    }
+
+    fn menu_help(&mut self, help: Option<String>) -> Action {
+        self.menu_help = help;
+        Action::Redraw
     }
 
     /// A window on [`Filer::START`].

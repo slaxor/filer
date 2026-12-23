@@ -5,6 +5,8 @@
 
 use wimp::command::Call;
 use wimp::dialog::Dialog;
+use wimp::filetype;
+use wimp::menus::{Entry, MenuDef};
 use wimp::popups::MenuHost;
 
 use super::prompt::Ask;
@@ -49,6 +51,35 @@ fn one_selected(f: &Filer) -> bool {
     f.only_selected().is_some()
 }
 
+fn files_selected(f: &Filer) -> bool {
+    f.selected_items().any(|i| !i.dir)
+}
+
+/// The dynamic menu of filetypes, `> FILETYPES` in a menus file.
+const FILETYPES: &str = "FILETYPES";
+
+/// The Set type menu: the known types, then any other.
+fn filetypes_menu() -> MenuDef {
+    let entry = |label: &str, call: Call| Entry {
+        label: label.into(),
+        command: Some(vec![call]),
+        submenu: None,
+        separator_after: false,
+    };
+    let mut entries: Vec<Entry> = filetype::KNOWN
+        .iter()
+        .map(|(t, name)| entry(name, Call::new("SETTYPE").with(format!("&{t:03X}"))))
+        .collect();
+    if let Some(last) = entries.last_mut() {
+        last.separator_after = true;
+    }
+    entries.push(entry("Other...", Call::new("SETTYPE")));
+    MenuDef {
+        title: "Set type".into(),
+        entries,
+    }
+}
+
 /// Every command filer knows.
 pub static COMMANDS: &[Command] = &[
     when(
@@ -61,7 +92,6 @@ pub static COMMANDS: &[Command] = &[
         "INFO",
         "Which filer this is: version, authors, license",
         |f, _| {
-            f.popups.close();
             f.info.open(&f.config.about);
             Action::Redraw
         },
@@ -85,7 +115,7 @@ pub static COMMANDS: &[Command] = &[
             let Some(i) = f.only_selected() else {
                 return f.say("Select one icon to rename");
             };
-            let name = f.items[i].name.clone();
+            let name = f.items[i].shown().to_owned();
             f.ask(Ask::Rename(i), &name)
         },
     ),
@@ -97,8 +127,20 @@ pub static COMMANDS: &[Command] = &[
             let Some(i) = f.only_selected() else {
                 return f.say("Select one icon to copy");
             };
-            let name = format!("Copy of {}", f.items[i].name);
+            let name = format!("Copy of {}", f.items[i].shown());
             f.ask(Ask::Copy(i), &name)
+        },
+    ),
+    when(
+        "SETTYPE",
+        "SETTYPE \"&xxx\" or a type's name: the selected files' type; without one it asks",
+        files_selected,
+        |f, call| match call.str() {
+            Some(text) => f.set_type(text),
+            None => {
+                let current = f.selected_type().map(filetype::name).unwrap_or_default();
+                f.ask(Ask::SetType, &current)
+            }
         },
     ),
     when(
@@ -111,7 +153,6 @@ pub static COMMANDS: &[Command] = &[
                 Some(i) => format!("'{}'", f.items[i].name),
                 None => format!("{count} objects"),
             };
-            f.popups.close();
             f.deleting = Some(
                 Dialog::new("Delete", &format!("Delete {what}?"))
                     .button("Cancel", false)
@@ -136,10 +177,7 @@ pub static COMMANDS: &[Command] = &[
     cmd(
         "NEWWINDOW",
         "Open this directory in another window",
-        |f, _| {
-            f.popups.close();
-            f.window(f.dir.clone())
-        },
+        |f, _| f.window(f.dir.clone()),
     ),
     cmd("REFRESH", "List the directory again", |f, _| {
         f.refresh();
@@ -249,12 +287,19 @@ impl MenuHost for Filer {
             ("SORT", Some("name")) => self.sort == Sort::Name,
             ("SORT", Some("type")) => self.sort == Sort::Type,
             ("HIDDEN", _) => self.hidden,
+            ("SETTYPE", Some(text)) => {
+                filetype::parse(text).is_some_and(|t| self.selected_type() == Some(t))
+            }
             _ => false,
         }
     }
 
     fn shortcut(&self, calls: &[Call]) -> Option<String> {
         self.config.keys.key_for(calls).map(|s| s.label())
+    }
+
+    fn dynamic(&self, name: &str) -> Option<MenuDef> {
+        (name == FILETYPES).then(filetypes_menu)
     }
 
     fn help(&self, calls: &[Call]) -> Option<String> {

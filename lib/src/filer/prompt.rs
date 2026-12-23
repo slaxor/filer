@@ -16,6 +16,8 @@ pub(super) enum Ask {
     Rename(usize),
     /// The name of a copy of this item.
     Copy(usize),
+    /// The selected files' new type.
+    SetType,
 }
 
 /// A question in the status line and the answer typed so far.
@@ -30,13 +32,13 @@ impl Prompt {
             Ask::NewDir => "New directory: ".into(),
             Ask::Rename(_) => "Rename to: ".into(),
             Ask::Copy(_) => "Copy as: ".into(),
+            Ask::SetType => "Type (Text, DrawFile, &xxx...): ".into(),
         }
     }
 }
 
 impl Filer {
     pub(super) fn ask(&mut self, ask: Ask, initial: &str) -> Action {
-        self.popups.close();
         self.prompt = Some(Prompt {
             ask,
             text: TextField::new(initial),
@@ -82,6 +84,7 @@ impl Filer {
             Ask::NewDir => self.new_dir(text),
             Ask::Rename(i) => self.rename(i, text),
             Ask::Copy(i) => self.copy_as(i, text),
+            Ask::SetType => self.set_type(text),
         }
     }
 }

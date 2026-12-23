@@ -9,6 +9,8 @@
 //! *     zap          anything else
 //! ```
 //!
+//! A file with neither a filetype nor an extension is Text (`&fff`).
+//!
 //! The application is a command natively and an application of the
 //! desktop page in the browser: the same names.
 
@@ -72,13 +74,14 @@ impl Runs {
 
     /// The application that opens the file at `path`, if any does.
     pub fn app_for(&self, path: &Path) -> Option<&str> {
-        let filetype = filetype::of(path);
+        let typed = filetype::of(path);
         let extension = path.extension().map(|e| e.to_string_lossy().to_lowercase());
+        let filetype = typed.or_else(|| extension.is_none().then_some(filetype::TEXT));
         self.rules
             .iter()
             .find(|(pattern, _)| match pattern {
                 Pattern::Filetype(t) => filetype == Some(*t),
-                Pattern::Extension(e) => filetype.is_none() && extension.as_deref() == Some(e),
+                Pattern::Extension(e) => typed.is_none() && extension.as_deref() == Some(e),
                 Pattern::Any => true,
             })
             .map(|(_, app)| app.as_str())
@@ -121,7 +124,8 @@ mod tests {
             ("ODE.LY", Some("stich"), Some("stich")),
             ("notes,fff", Some("zap"), Some("zap")),
             ("score.ly,aff", Some("drawplus"), Some("drawplus")),
-            ("readme", None, Some("zap")),
+            ("readme", Some("zap"), Some("zap")),
+            ("mounts", Some("zap"), Some("zap")),
             ("picture.png", None, Some("zap")),
         ];
         for (name, want, want_any) in cases {

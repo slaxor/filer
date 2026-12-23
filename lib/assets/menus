@@ -32,6 +32,7 @@
 	"Open"		RUN
 	"Copy..."		COPY
 	"Rename..."		RENAME
+	"Set type"		> FILETYPES
 	"Delete"		DELETE
 #ifdef Web
 	-

@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use wimp::store;
+use wimp::{filetype, store};
 
 use super::{Action, Filer};
 use crate::listing;
@@ -161,7 +161,7 @@ impl Filer {
 
     /// Renames icon `i` to `name`, in this directory.
     pub(super) fn rename(&mut self, i: usize, name: &str) -> Action {
-        let to = match self.new_path(name) {
+        let to = match self.new_path(&filetype::renamed(&self.items[i].name, name)) {
             Ok(path) => path,
             Err(e) => return self.say(e),
         };
@@ -172,13 +172,56 @@ impl Filer {
 
     /// Copies icon `i` as `name`, in this directory.
     pub(super) fn copy_as(&mut self, i: usize, name: &str) -> Action {
-        let to = match self.new_path(name) {
+        let to = match self.new_path(&filetype::renamed(&self.items[i].name, name)) {
             Ok(path) => path,
             Err(e) => return self.say(e),
         };
         let from = self.dir.join(&self.items[i].name);
         let copied = store::copy(&from, &to);
         self.after(copied, &to)
+    }
+
+    /// Gives the selected files the type `text` names (see
+    /// [`filetype::parse`]): their `,xxx` suffixes change. They stay
+    /// selected.
+    pub(super) fn set_type(&mut self, text: &str) -> Action {
+        let Some(filetype) = filetype::parse(text) else {
+            return self.say(format!("{text}: no filetype; a name like Text, or &xxx"));
+        };
+        let files: Vec<String> = self
+            .selected_items()
+            .filter(|i| !i.dir)
+            .map(|i| i.name.clone())
+            .collect();
+        let mut typed = Vec::new();
+        for name in files {
+            let from = self.dir.join(&name);
+            let to = filetype::with(&from, filetype);
+            if to != from
+                && let Err(e) = store::rename(&from, &to)
+            {
+                self.refresh();
+                return self.say(format!("{name}: {e}"));
+            }
+            typed.extend(to.file_name().map(|n| n.to_string_lossy().into_owned()));
+        }
+        self.refresh();
+        for (item, selected) in self.items.iter().zip(&mut self.selected) {
+            *selected = typed.contains(&item.name);
+        }
+        Action::Redraw
+    }
+
+    /// The type all selected files have, if they share one; untyped ones
+    /// count as Text, as long as they have no extension.
+    pub(super) fn selected_type(&self) -> Option<u16> {
+        let mut types = self.selected_items().filter(|i| !i.dir).map(|i| {
+            let path = Path::new(&i.name);
+            let text = path.extension().is_none().then_some(filetype::TEXT);
+            filetype::of(path).or(text)
+        });
+        let first = types.next()??;
+        types.all(|t| t == Some(first)).then_some(first)
     }
 
     /// Lists again after an operation on `path`, selecting it if it

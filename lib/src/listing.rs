@@ -35,19 +35,23 @@ pub struct Item {
 }
 
 impl Item {
+    /// The name as the window shows it: without its `,xxx` filetype.
+    pub fn shown(&self) -> &str {
+        filetype::shown(&self.name)
+    }
+
     /// What kind of file it is: the `,xxx` filetype, else the
-    /// extension, in lower case; empty for a directory or neither.
+    /// extension, in lower case, else Text (`fff`); empty for a
+    /// directory.
     pub fn kind(&self) -> String {
         if self.dir {
             return String::new();
         }
         let path = Path::new(&self.name);
+        let extension = || path.extension().map(|e| e.to_string_lossy().to_lowercase());
         match filetype::of(path) {
             Some(t) => format!("{t:03x}"),
-            None => path
-                .extension()
-                .map(|e| e.to_string_lossy().to_lowercase())
-                .unwrap_or_default(),
+            None => extension().unwrap_or_else(|| format!("{:03x}", filetype::TEXT)),
         }
     }
 }
@@ -75,9 +79,9 @@ pub fn items(entries: Vec<Entry>, sort: Sort, hidden: bool) -> Vec<Item> {
 }
 
 fn by_name(a: &Item, b: &Item) -> Ordering {
-    a.name
+    a.shown()
         .to_lowercase()
-        .cmp(&b.name.to_lowercase())
+        .cmp(&b.shown().to_lowercase())
         .then_with(|| a.name.cmp(&b.name))
 }
 
@@ -255,7 +259,8 @@ mod tests {
             ("logo,AFF", false, "aff"),
             ("Ode.LY", false, "ly"),
             ("score.ly,fff", false, "fff"),
-            ("README", false, ""),
+            ("README", false, "fff"),
+            ("mounts", false, "fff"),
             ("dir.d", true, ""),
         ];
         for (name, dir, want) in cases {
