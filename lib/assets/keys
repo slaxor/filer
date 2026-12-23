@@ -1,6 +1,6 @@
-| filer default key bindings, Zap Keys file syntax:
+| rsfiler default key bindings, wimp's Keys syntax:
 | [s][c]Key  COMMAND[:COMMAND...]   s = Shift, c = Ctrl
-| Override with ~/.config/filer/keys
+| Override with ~/.config/rsfiler/keys
 
 cA	SELECTALL
 cZ	CLEARSELECTION

@@ -36,7 +36,7 @@ fn config() -> Rc<Config> {
 
 /// A fresh directory `name` with `Music/`, `logo,aff` and `ode.ly`.
 fn tree(name: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("filer-{name}-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("rsfiler-{name}-{}", std::process::id()));
     if root.exists() {
         std::fs::remove_dir_all(&root).expect("stale tree");
     }
@@ -369,8 +369,8 @@ fn double_clicks_open_directories_here_or_with_shift_anew_and_files_elsewhere() 
     let cases = [
         ("Music", false, &music, None, None),
         ("Music", true, &root, Some(&music), None),
-        ("logo,aff", false, &root, None, Some("drawplus")),
-        ("ode.ly", false, &root, None, Some("stich")),
+        ("logo,aff", false, &root, None, Some("rsdraw")),
+        ("ode.ly", false, &root, None, Some("rsscore")),
     ];
     for (name, shift, here, new, app) in cases {
         let mut f = filer(&root);
@@ -553,6 +553,6 @@ fn info_shows_which_filer_runs_until_ok() {
     assert!(chosen(&f).is_empty());
     key(&mut f, Key::Return);
     assert!(!f.info.is_open());
-    assert!(f.config.about.text().starts_with("filer "));
+    assert!(f.config.about.text().starts_with("rsfiler "));
     std::fs::remove_dir_all(&root).expect("cleanup");
 }

@@ -10,7 +10,7 @@ version = "0.1.3"
 edition = "2024"
 license = "GPL-3.0-only"
 authors = ["Sascha Teske"]
-homepage = "https://git.int.m11s.de/slaxor/filer"
+homepage = "https://git.int.m11s.de/slaxor/rsfiler"
 
 [profile.release]
 lto = true

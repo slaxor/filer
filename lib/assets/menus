@@ -1,8 +1,8 @@
-| filer default menus, in the syntax of Zap's Menus source files.
-| Only commands filer implements appear here; a test keeps it that way.
-| Override with ~/.config/filer/menus
+| rsfiler default menus, in wimp's Menus syntax.
+| Only commands rsfiler implements appear here; a test keeps it that way.
+| Override with ~/.config/rsfiler/menus
 
-.Filer.Window "Filer"
+.Filer.Window "rsfiler"
 	"Info"		INFO
 	"Display"		> .Display
 	"File"		> .File

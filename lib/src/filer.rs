@@ -114,7 +114,7 @@ impl Filer {
         filer
     }
 
-    /// Where a filer starts when it is told no directory: the top, which
+    /// Where a window starts when it is told no directory: the top, which
     /// in the browser holds `home` and `shared`.
     pub const START: &str = "/";
 

@@ -80,7 +80,7 @@ fn filetypes_menu() -> MenuDef {
     }
 }
 
-/// Every command filer knows.
+/// Every command rsfiler knows.
 pub static COMMANDS: &[Command] = &[
     when(
         "RUN",
@@ -310,7 +310,7 @@ impl MenuHost for Filer {
     }
 }
 
-/// Whether filer has a command of this name.
+/// Whether rsfiler has a command of this name.
 #[cfg(test)]
 pub(super) fn exists(name: &str) -> bool {
     find(name).is_some()

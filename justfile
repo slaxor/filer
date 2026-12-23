@@ -19,7 +19,7 @@ fix:
     cargo fmt --all
 
 run *args:
-    cargo run -p filer-gui -- {{ args }}
+    cargo run -p rsfiler-gui -- {{ args }}
 
 # Sets the version in Cargo.toml and Cargo.lock and refreshes outputHashes.json.
 bump version='patch':
@@ -40,7 +40,7 @@ wimp:
 
 # Builds the browser version into target/web.
 web:
-    bash "$(just wimp-dir)/scripts/web.sh" filer-gui filer
+    bash "$(just wimp-dir)/scripts/web.sh" rsfiler-gui rsfiler
 
 # wimp's checkout, where the scripts are that wimp's applications share.
 [private]

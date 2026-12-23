@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! filer: a window per directory, one [`Filer`] each.
+//! rsfiler: a window per directory, one [`Filer`] each.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 use std::error::Error;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use filer::config::{Config, DEFAULT_KEYS, DEFAULT_MENUS, DEFAULT_RUNS, Outside, Sources};
-use filer::filer::Filer;
+use rsfiler::config::{Config, DEFAULT_KEYS, DEFAULT_MENUS, DEFAULT_RUNS, Outside, Sources};
+use rsfiler::filer::Filer;
 use wimp::crash::{self, Destination};
 use wimp::frontend;
 
-const APP: &str = "filer";
+const APP: &str = "rsfiler";
 /// Where crash reports go: release builds get it from the CI (variables
 /// CRASH_REPORTS_ENDPOINT, _BUCKET, _KEY_ID, secret _SECRET); others
 /// keep reports on disk.

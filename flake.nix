@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 {
-  description = "filer";
+  description = "rsfiler";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     rust-overlay.url = "github:oxalica/rust-overlay";
@@ -53,7 +53,7 @@
     in
     {
       packages.x86_64-linux.default = pkgs.rustPlatform.buildRustPackage {
-        pname = "filer";
+        pname = "rsfiler";
         version = cargoToml.workspace.package.version;
         src = ./.;
         env = wimp.lib.buildEnv self ./Cargo.lock cargoToml.workspace.package.version;
@@ -62,11 +62,11 @@
           outputHashes = builtins.fromJSON (builtins.readFile ./outputHashes.json);
         };
         postFixup = ''
-          patchelf --add-rpath ${runtimePath} $out/bin/filer
+          patchelf --add-rpath ${runtimePath} $out/bin/rsfiler
         '';
         postInstall = ''
-          install -Dm644 packaging/filer.desktop -t "$out/share/applications"
-          install -Dm644 packaging/icon.svg "$out/share/icons/hicolor/scalable/apps/filer.svg"
+          install -Dm644 packaging/rsfiler.desktop -t "$out/share/applications"
+          install -Dm644 packaging/icon.svg "$out/share/icons/hicolor/scalable/apps/rsfiler.svg"
         '';
       };
       devShells.x86_64-linux = {

@@ -2,10 +2,11 @@
 | &xxx a RISC OS filetype (name,xxx), .ext an extension, * anything.
 | Natively the application is a command, run with the file;
 | on a desktop page an application of the page.
-| Override with ~/.config/filer/runs
+| Override with ~/.config/rsfiler/runs
 
-&aff	drawplus
-.ly	stich
-&fff	zap
-.txt	zap
-.md	zap
+&aff	rsdraw
+&a9e	rsnet
+.ly	rsscore
+&fff	rstext
+.txt	rstext
+.md	rstext

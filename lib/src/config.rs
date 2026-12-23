@@ -111,7 +111,7 @@ impl Config {
             menus: MenuSet::parse(sources.menus, defines).map_err(ConfigError::Menus)?,
             runs: Runs::parse(sources.runs).map_err(ConfigError::Runs)?,
             outside,
-            about: wimp::about!("filer"),
+            about: wimp::about!("rsfiler"),
         })
     }
 }

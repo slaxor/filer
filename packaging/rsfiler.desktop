@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=filer
+Name=rsfiler
 GenericName=File manager
-Comment=A file manager the RISC OS way
-Exec=filer %F
-Icon=filer
+Comment=A file manager with icons and spatial windows
+Exec=rsfiler %F
+Icon=rsfiler
 Terminal=false
 Categories=System;FileManager;
 MimeType=inode/directory;

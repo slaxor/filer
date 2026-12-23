@@ -4,9 +4,9 @@
 //!
 //! ```text
 //! | comment
-//! &aff  drawplus     a RISC OS filetype: logo,aff
-//! .ly   stich        an extension: ode.ly
-//! *     zap          anything else
+//! &aff  rsdraw   a filetype: logo,aff
+//! .ly   rsscore  an extension: ode.ly
+//! *     rstext   anything else
 //! ```
 //!
 //! A file with neither a filetype nor an extension is Text (`&fff`).
@@ -109,24 +109,24 @@ mod tests {
 
     const RUNS: &str = "\
 | test rules
-&aff drawplus
-.ly  stich
-&FFF zap
+&aff rsdraw
+.ly  rsscore
+&FFF rstext
 ";
 
     #[test]
     fn the_first_matching_rule_names_the_application() {
         let runs = Runs::parse(RUNS).expect("valid");
-        let with_any = Runs::parse(&format!("{RUNS}* zap\n")).expect("valid");
+        let with_any = Runs::parse(&format!("{RUNS}* rstext\n")).expect("valid");
         let cases = [
-            ("logo,aff", Some("drawplus"), Some("drawplus")),
-            ("ode.ly", Some("stich"), Some("stich")),
-            ("ODE.LY", Some("stich"), Some("stich")),
-            ("notes,fff", Some("zap"), Some("zap")),
-            ("score.ly,aff", Some("drawplus"), Some("drawplus")),
-            ("readme", Some("zap"), Some("zap")),
-            ("mounts", Some("zap"), Some("zap")),
-            ("picture.png", None, Some("zap")),
+            ("logo,aff", Some("rsdraw"), Some("rsdraw")),
+            ("ode.ly", Some("rsscore"), Some("rsscore")),
+            ("ODE.LY", Some("rsscore"), Some("rsscore")),
+            ("notes,fff", Some("rstext"), Some("rstext")),
+            ("score.ly,aff", Some("rsdraw"), Some("rsdraw")),
+            ("readme", Some("rstext"), Some("rstext")),
+            ("mounts", Some("rstext"), Some("rstext")),
+            ("picture.png", None, Some("rstext")),
         ];
         for (name, want, want_any) in cases {
             assert_eq!(runs.app_for(Path::new(name)), want, "{name}");
@@ -138,10 +138,10 @@ mod tests {
     fn nonsense_names_its_line() {
         let cases = [
             ("&aff\n", 1),
-            ("* zap\n&xyz drawplus\n", 2),
-            ("\n\nnotes zap\n", 3),
-            (".ly stich extra\n", 1),
-            (". zap\n", 1),
+            ("* rstext\n&xyz rsdraw\n", 2),
+            ("\n\nnotes rstext\n", 3),
+            (".ly rsscore extra\n", 1),
+            (". rstext\n", 1),
         ];
         for (src, line) in cases {
             assert_eq!(Runs::parse(src).map_err(|e| e.line), Err(line), "{src:?}");
