@@ -1,11 +1,11 @@
 | Which application opens a file, the first matching line wins:
-| &xxx a RISC OS filetype (name,xxx), .ext an extension, * anything.
+| &xxx a filetype (name,xxx), .ext an extension, * anything.
 | Natively the application is a command, run with the file;
 | on a desktop page an application of the page.
 | Override with ~/.config/rsfiler/runs
 
 &aff	rsdraw
-&a9e	rsnet
+&a9e	rsined
 .ly	rsscore
 &fff	rstext
 .txt	rstext
