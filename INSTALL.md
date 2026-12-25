@@ -1,6 +1,6 @@
 # Installing rsfiler
 
-Every release on <https://git.int.m11s.de/slaxor/rsfiler/releases> carries:
+Every release on <https://github.com/slaxor/rsfiler/releases> carries:
 
 | System | File | Install with |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ There is no ready-made macOS build. With Rust installed
 (<https://rustup.rs>):
 
 ```sh
-cargo install --locked --git https://git.int.m11s.de/slaxor/rsfiler rsfiler-gui
+cargo install --locked --git https://github.com/slaxor/rsfiler rsfiler-gui
 ```
 
 ## Nix
@@ -27,20 +27,20 @@ cargo install --locked --git https://git.int.m11s.de/slaxor/rsfiler rsfiler-gui
 Run it without installing:
 
 ```sh
-nix run git+https://git.int.m11s.de/slaxor/rsfiler
+nix run git+https://github.com/slaxor/rsfiler
 ```
 
 Install it into your profile:
 
 ```sh
-nix profile install git+https://git.int.m11s.de/slaxor/rsfiler
+nix profile install git+https://github.com/slaxor/rsfiler
 ```
 
 Or take it into a NixOS or Home Manager flake:
 
 ```nix
 {
-  inputs.rsfiler.url = "git+https://git.int.m11s.de/slaxor/rsfiler";
+  inputs.rsfiler.url = "git+https://github.com/slaxor/rsfiler";
 
   # NixOS
   environment.systemPackages = [ inputs.rsfiler.packages.x86_64-linux.default ];

@@ -1,7 +1,7 @@
 # rsfiler
 
 A file manager with icons and spatial windows, on the
-[wimp](https://git.int.m11s.de/slaxor/wimp) toolkit shared with rstext,
+[wimp](https://github.com/slaxor/wimp) toolkit shared with rstext,
 rsdraw and rsscore: one window per directory, icons you select, drag
 and double-click. Natively it manages the filesystem; in the browser,
 on the desktop at <https://desk.m11s.de>, the browser's files under
